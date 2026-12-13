@@ -3,8 +3,8 @@
 #include "SRT_OpenCan.h"
 
 // -------- CAN config --------
-#define CAN_TX_GPIO GPIO_NUM_18
-#define CAN_RX_GPIO GPIO_NUM_16
+#define CAN_TX_GPIO GPIO_NUM_16
+#define CAN_RX_GPIO GPIO_NUM_18
 #define CAN_BAUDRATE_500K TWAI_TIMING_CONFIG_500KBITS()
 
 
@@ -12,8 +12,8 @@
 
 // CANopen: 0..31, but 0 reserved for broadcast
 //set lichuan motors to any can_id addresses that is not used by ODrive
-constexpr uint8_t OPENCAN_NODE_IDS[]  = {1, 6};
-constexpr uint8_t OPENCAN_NODE_GEAR_RATIOS[]  = {50, 50}; 
+constexpr uint8_t OPENCAN_NODE_IDS[]  = {2, 3, 4, 6};
+constexpr uint8_t OPENCAN_NODE_GEAR_RATIOS[]   = {1, 1, 1, 1}; 
 //do not touch this function this tests how many of each motor there is of lichuan
 constexpr size_t  NUM_OPENCAN_MOTORS  = sizeof(OPENCAN_NODE_IDS) / sizeof(OPENCAN_NODE_IDS[0]);
 
@@ -56,7 +56,9 @@ bool init_twai(gpio_num_t tx, gpio_num_t rx) {
 
 SRT_CanOpenMtr  opencans[NUM_OPENCAN_MOTORS] = {
     SRT_CanOpenMtr(&send_can_msg, OPENCAN_NODE_IDS[0],OPENCAN_NODE_GEAR_RATIOS[0]),
-    SRT_CanOpenMtr(&send_can_msg, OPENCAN_NODE_IDS[1],OPENCAN_NODE_GEAR_RATIOS[1])
+    SRT_CanOpenMtr(&send_can_msg, OPENCAN_NODE_IDS[1],OPENCAN_NODE_GEAR_RATIOS[1]),
+    SRT_CanOpenMtr(&send_can_msg, OPENCAN_NODE_IDS[2],OPENCAN_NODE_GEAR_RATIOS[2]),
+    SRT_CanOpenMtr(&send_can_msg, OPENCAN_NODE_IDS[3],OPENCAN_NODE_GEAR_RATIOS[3]),
 };
 
 void init_opencan_motors() {
@@ -80,17 +82,6 @@ void can_check_recv() {
 }
 
 
-bool homeMotors() {
-    for (size_t i = 0; i < NUM_OPENCAN_MOTORS; ++i)
-    {
-        opencans[i].move_absolute(0, 8, 500, 500);
-    }
-
-    return true;
-    
-}
-
-
 void setup() {
     Serial.begin(115200);
     delay(1000);
@@ -103,24 +94,21 @@ void setup() {
     init_opencan_motors();
     
     Serial.println("All motors initialised");
-
 }
 
 
 void loop() {
-
     can_check_recv();// this checks for any incoming can messages and processes them accordingly. Dont remove stinky!
 
-    for (size_t i = 0; i < NUM_OPENCAN_MOTORS; ++i)
-    {
-        opencans[i].move_relative(-400, 8, 500, 500);
 
-        delay(1000);
-
-        // opencans[i].move_absolute(1, 8, 500, 500);
-
-    }
+    // Check motors are in the correct state to use these commands
 
 
-    delay(1000);
+    //opencans[i].move_absolute(int32_t steps, uint32_t accel_ms, uint32_t decel_ms);
+    //opencans[i].move_relative(int32_t steps, uint32_t accel_ms, uint32_t decel_ms);
+    
+
+
+
+    delay(5);
 }
